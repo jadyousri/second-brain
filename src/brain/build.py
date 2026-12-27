@@ -97,7 +97,7 @@ def context(vault: Path, project: str) -> str:
     allowed = load_config(vault)["privacy"]["claude_allowed_kinds"]
     parts = [f"# Subject: {hub.stem}\n\n{hub.read_text(encoding='utf-8')}"]
     skipped = 0
-    for d, p in sorted(collect(vault).get(hub.stem, []), key=lambda x: x[0], reverse=True):
+    for d, p in sorted(collect(vault, include_private=True).get(hub.stem, []), key=lambda x: x[0], reverse=True):
         meta, body = frontmatter.read(p)
         if str(meta.get("private", "")).lower() == "strict" or str(meta.get("kind", "thought")) not in allowed:
             skipped += 1

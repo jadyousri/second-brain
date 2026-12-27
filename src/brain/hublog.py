@@ -30,11 +30,14 @@ def _filed_date(meta: dict, path: Path) -> date:
     return date.fromtimestamp(path.stat().st_mtime)
 
 
-def collect(vault: Path) -> dict[str, list[tuple[date, Path]]]:
-    """hub name -> [(date, note)] for every note whose `subjects` link to it."""
+def collect(vault: Path, include_private: bool = False) -> dict[str, list[tuple[date, Path]]]:
+    """hub name -> [(date, note)] for every note whose `subjects` link to it.
+    Private notes are left out unless asked (callers that filter and count them, like /build)."""
     out: dict[str, list[tuple[date, Path]]] = defaultdict(list)
     for p in (vault / "Notes").rglob("*.md"):
         meta, _ = frontmatter.read(p)
+        if frontmatter.is_private(meta) and not include_private:
+            continue  # never named on a subject page (those pages are indexed and readable via MCP)
         subjects = meta.get("subjects") or []
         if isinstance(subjects, str):
             subjects = [subjects]

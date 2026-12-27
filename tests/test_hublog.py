@@ -51,3 +51,15 @@ def test_hierarchy_parent_lists_children_and_new_courses_go_under_school(tmp_pat
     assert "↑ Part of [[School]] › Current studies" in p.read_text()
     assert "School" not in [h.name for h in load_hubs(v, routable_only=True)]  # containers are never routed to
     assert "School" in [h.name for h in load_hubs(v)]
+
+
+def test_private_notes_are_never_named_on_a_subject_page(tmp_path):
+    v = tmp_path / "v"; v.mkdir(); init_vault(v)
+    create_subject(v, Subject("Plantly", "business", "app"), date(2026, 11, 1))
+    (v / "Notes" / "ok.md").write_text("---\nsubjects: ['[[Plantly]]']\nfiled: 2026-12-02\n---\n# Parrainage\ntexte\n")
+    (v / "Notes" / "journal-secret.md").write_text(
+        "---\nprivate: strict\nsubjects: ['[[Plantly]]']\nfiled: 2026-12-03\n---\n# Mon titre secret\nextrait secret\n")
+    hublog.refresh(v)
+    text = find_hub(v, "Plantly").read_text()
+    assert "Parrainage" in text and "## Linked thoughts (1)" in text
+    assert "journal-secret" not in text and "secret" not in text.lower()

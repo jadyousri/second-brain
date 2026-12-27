@@ -87,3 +87,15 @@ def update_auto_block(path: Path, name: str, content: str) -> bool:
     if new != text:
         path.write_text(new, encoding="utf-8")
     return True
+
+
+# Blocks the engine generates from OTHER notes (lists of titles, excerpts, answers). They may name
+# private notes, so they are never indexed nor handed to a cloud model; `apple-note` is not one of
+# them (it holds the note's own text).
+DERIVED_BLOCKS = ("log", "captured", "tofile", "tasks", "archived", "answers", "agenda", "status")
+_DERIVED = re.compile(r"<!-- auto:start (" + "|".join(DERIVED_BLOCKS) + r") -->.*?<!-- auto:end \1 -->", re.DOTALL)
+
+
+def strip_derived(text: str, placeholder: str = "") -> str:
+    """The text without generated lists (see DERIVED_BLOCKS)."""
+    return _DERIVED.sub(lambda m: placeholder.format(name=m.group(1)), text)

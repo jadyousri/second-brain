@@ -299,6 +299,7 @@ retries hourly on failure, and falls back to local proposals if the quota is exh
 | Two runs at once | Non-blocking `flock` on a lock file: a second run exits immediately |
 | Laptop asleep for days | Catch-up of missed daily notes on the next run; launchd fires missed intervals on wake |
 | Private data leaves the machine | Privacy tier by `kind` in config; `private: strict` filtered in the index, MCP, agents (when cloud), `/build` context, `brain clean` |
+| A private note named on another page | Generated lists (subject pages, daily Captured/Tasks/To file/Answers) are never indexed and are stripped from what MCP `read_note` returns; private notes are left off subject pages and the MCP queue. Tested end to end (`test_private_note_never_leaks_through_generated_pages`) |
 | Work or bank data imported | Work-term and secret filters (password, IBAN, card numbers…) on the Apple Notes import; work terms live in the private config, not in code |
 | Secrets in git | Keys in `~/.config/second-brain/.env` (outside every repo, `chmod 600`); `.env*` gitignored |
 | Silent failure | `System/Status.md` (one line per step, readable on the phone); rotating logs |

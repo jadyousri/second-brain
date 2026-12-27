@@ -62,9 +62,14 @@ def test_incremental_update_only_touches_changed_files(vault):
 
 
 def test_auto_markers_are_not_indexed_and_long_notes_are_chunked():
-    body = "# A\n<!-- auto:start log -->\n" + ("mot " * 900) + "\n<!-- auto:end log -->\n"
-    parts = index.chunk(body)
+    body = "# A\n<!-- auto:start apple-note -->\n" + ("mot " * 900) + "\n<!-- auto:end apple-note -->\n"
+    parts = index.chunk(body)  # a copied note's own text is indexed, without the markers
     assert len(parts) >= 2 and all("auto:" not in t for _, t in parts)
+
+
+def test_generated_lists_are_not_indexed():
+    body = "# Plantly\nabout\n<!-- auto:start log -->\n- [[journal-secret|Titre secret]]\n<!-- auto:end log -->\n"
+    assert "secret" not in str(index.chunk(body)).lower()
 
 
 def test_resolve_stays_inside_the_vault(vault):

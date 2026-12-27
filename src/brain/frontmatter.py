@@ -74,3 +74,8 @@ def title_of(path: Path, width: int = 60) -> str:
 def link(path: Path) -> str:
     """[[file|Readable title]]: same link, readable text."""
     return f"[[{path.stem}|{title_of(path)}]]"
+
+
+def is_private(meta: dict) -> bool:
+    """`private: strict`: never sent to a cloud model, never named on a generated page."""
+    return str(meta.get("private", "")).strip().lower() == "strict"

@@ -37,10 +37,12 @@ def tool_read(note: str) -> str:
         return f"Not found: {note!r}. Use search_notes to find the exact note name."
     raw = p.read_text(encoding="utf-8", errors="replace")
     meta, _ = frontmatter.split(raw)
-    if str(meta.get("private", "")).lower() == "strict":
+    if frontmatter.is_private(meta):
         return "This note is private (private: strict) and can't be shared with a cloud model."
+    from .vault import strip_derived
+    text = strip_derived(raw, "<!-- {name}: generated list omitted; use search_notes -->")
     rel = p.relative_to(vault)
-    return f"[[{p.stem}]] ({rel})\n\n{raw[:MAX_NOTE_CHARS]}"
+    return f"[[{p.stem}]] ({rel})\n\n{text[:MAX_NOTE_CHARS]}"
 
 
 def tool_subjects() -> list[dict]:
@@ -54,10 +56,16 @@ def tool_subjects() -> list[dict]:
 
 
 def tool_waiting() -> list[dict]:
-    q = filing.load_queue(vault_path())
+    vault = vault_path()
+    q = filing.load_queue(vault)
+
+    def private(stem: str) -> bool:
+        p = vault / "Inbox" / f"{stem}.md"
+        return p.exists() and frontmatter.is_private(frontmatter.read(p)[0])
+
     return [{"n": i, "note": stem, "proposal": e["proposal"]["subjects"],
              "new_subject": (e["proposal"].get("new_subject") or {}).get("name"),
-             "by": e.get("by", "local")} for i, stem, e in filing.numbered(q)]
+             "by": e.get("by", "local")} for i, stem, e in filing.numbered(q) if not private(stem)]
 
 
 def build():

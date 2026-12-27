@@ -77,7 +77,8 @@ def vault_files(vault: Path) -> list[Path]:
 
 def chunk(body: str) -> list[tuple[str, str]]:
     """Split a note into (heading, text) passages of ~CHUNK_CHARS."""
-    body = _AUTO.sub("", body)
+    from .vault import strip_derived
+    body = _AUTO.sub("", strip_derived(body))  # generated lists may name private notes: never indexed
     sections: list[tuple[str, list[str]]] = [("", [])]
     for line in body.splitlines():
         if re.match(r"^#{1,4} ", line):
@@ -116,7 +117,7 @@ def update(vault: Path, llm=None) -> dict:
             continue
         meta, body = frontmatter.split(raw)
         _delete(db, rel)
-        private = 1 if str(meta.get("private", "")).lower() == "strict" else 0
+        private = 1 if frontmatter.is_private(meta) else 0
         db.execute("INSERT OR REPLACE INTO files VALUES(?,?,?)", (rel, h, private))
         title = p.stem
         for heading, text in chunk(body) or [("", title)]:
