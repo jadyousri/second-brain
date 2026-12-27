@@ -125,11 +125,10 @@ def review(vault: Path, paths: list[Path], call=None) -> dict[Path, dict]:
     allowed = cfg["privacy"]["claude_allowed_kinds"]
     names = [h.name for h in load_hubs(vault, routable_only=True)]
     subject_tree = tree(vault)
-    ok = []
-    for p in paths:
-        meta, _ = frontmatter.read(p)
-        if str(meta.get("private", "")).lower() != "strict" and str(meta.get("kind", "thought")) in allowed:
-            ok.append(p)
+    from .privacy import cloud_ok, flagged
+
+    waiting = flagged(vault)
+    ok = [p for p in paths if cloud_ok(vault, p, allowed=allowed, waiting=waiting)]
     ids = {f"n{i}": p for i, p in enumerate(ok)}
     out: dict[Path, dict] = {}
     items = list(ids.items())
@@ -194,7 +193,7 @@ def apply(vault: Path, verdicts: dict[Path, dict], dups: dict[Path, Path], today
             if p.stem in queue:
                 prop = queue[p.stem]["proposal"]
                 prop["subjects"], prop["new_subject"], prop["category"] = after, None, cat
-            dest = filing.apply_decision(vault, filing.Decision(p.stem, after), queue, today)
+            dest = filing.apply_decision(vault, filing.Decision(p.stem, after), queue, today, via="clean")
             if dest and cat:
                 frontmatter.set_keys(dest, category=cat)
             changes.append(Change(p, "keep", before, after, cat, v.get("reason", ""), dest))

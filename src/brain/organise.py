@@ -163,7 +163,7 @@ def auto_file(vault: Path, queue: dict, cfg: dict, today: date) -> list[Path]:
         p = Proposal.from_dict(e["proposal"])
         if flags is None or flags["useless"] or not p.subjects or p.new_subject or p.confidence < threshold:
             continue
-        dest = apply_decision(vault, Decision(stem, list(p.subjects)), queue, today)
+        dest = apply_decision(vault, Decision(stem, list(p.subjects)), queue, today, via="auto")
         if dest:
             filed.append(dest)
     return filed

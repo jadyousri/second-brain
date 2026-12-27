@@ -299,10 +299,12 @@ retries hourly on failure, and falls back to local proposals if the quota is exh
 | Two runs at once | Non-blocking `flock` on a lock file: a second run exits immediately |
 | Laptop asleep for days | Catch-up of missed daily notes on the next run; launchd fires missed intervals on wake |
 | Private data leaves the machine | Privacy tier by `kind` in config; `private: strict` filtered in the index, MCP, agents (when cloud), `/build` context, `brain clean` |
+| Sensitive notes nobody marked private | A **local** model (rules first for passwords, IBANs, card numbers) reads each note once and lists sensitive ones in `System/Privacy review.md`; a tick sets `private: strict`. Until the owner decides, a flagged note is treated as private by the single `cloud_ok` check every cloud call goes through (matched by name and by content hash, so renaming doesn't lift it) |
 | A private note named on another page | Generated lists (subject pages, daily Captured/Tasks/To file/Answers) are never indexed and are stripped from what MCP `read_note` returns; private notes are left off subject pages and the MCP queue. Tested end to end (`test_private_note_never_leaks_through_generated_pages`) |
 | Work or bank data imported | Work-term and secret filters (password, IBAN, card numbers…) on the Apple Notes import; work terms live in the private config, not in code |
 | Secrets in git | Keys in `~/.config/second-brain/.env` (outside every repo, `chmod 600`); `.env*` gitignored |
 | Silent failure | `System/Status.md` (one line per step, readable on the phone); rotating logs |
+| Slowness or routing drift going unnoticed | Every run records its phase timings (`.brain/metrics.jsonl`); Status shows the slowest phase and the 7-day median / p95. Routing accuracy is measured on notes the owner reviewed, plus auto-filed notes the owner later re-filed |
 
 **Testing.** About 100 pytest tests, all with fakes: a fake LLM that answers by keyword, a fake
 Claude, a fake Apple Notes (JXA) layer, temporary vaults. No test calls a real model, so the
@@ -320,6 +322,7 @@ interactive graph's JavaScript) were also checked once against the real system o
 | Router on deliberately messy notes (typos, mixed languages) | 8/9 |
 | New-subject merge threshold | duplicates 0.47 to 0.55 vs new ≤ 0.33, threshold set at 0.42 |
 | Claude call overhead | ~100k → ~1k tokens per call |
+| Live metrics | `System/Status.md`: run duration (median, p95, slowest phase) and routing accuracy over 30 days, refreshed every run |
 | Real use (first weeks) | ~100 notes sorted into a 3-level subject tree; Inbox at zero after `brain clean` |
 
 ---

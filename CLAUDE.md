@@ -10,7 +10,8 @@ default `~/SecondBrain`) and is private. Examples and tests use the synthetic [`
 1. **Never delete or overwrite human writing.** Automation only creates files or edits inside
    `<!-- auto:start NAME -->…<!-- auto:end NAME -->` blocks. "Delete" = move to `Archive/`.
    Documented exceptions: filing moves a note Inbox/ → Notes/ and sets known frontmatter keys
-   (`subjects`, `status`, `filed`, `summary`, `task`, `task_done`, `keep`, `category`) without
+   (`subjects`, `status`, `filed`, `summary`, `task`, `task_done`, `keep`, `category`; `private` only
+   when the owner ticks it in the privacy review) without
    touching the body; empty Inbox notes go to `Archive/Inbox/` (restorable); an `@ai` command
    rewrites its note in place with the original folded below (`> [!quote]- Original`); an `@ai`
    command in Apple Notes appends its answer to that note (HTML backed up first). Each of these

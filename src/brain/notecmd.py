@@ -171,11 +171,9 @@ ORCH_SCHEMA = {
 def _claude_allowed(vault: Path, path: Path) -> bool:
     from .config import load_config
 
-    meta, _ = frontmatter.read(path)
-    if str(meta.get("private", "")).lower() == "strict":
-        return False
-    allowed = load_config(vault)["privacy"]["claude_allowed_kinds"]
-    return str(meta.get("kind", "thought")) in allowed
+    from .privacy import cloud_ok
+
+    return cloud_ok(vault, path)
 
 
 def _local_plan(vault: Path, cmd: Command) -> dict:

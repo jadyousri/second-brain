@@ -39,6 +39,8 @@ GITIGNORE = """\
 .obsidian/workspace*.json
 .brain/logs/
 .brain/state.json
+.brain/metrics.jsonl
+.brain/apple-backups/
 .brain/lock
 .brain/index.sqlite*
 # Machine-generated, rebuilt every run: kept out of history to avoid noise commits.

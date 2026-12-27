@@ -158,8 +158,12 @@ def t_read_note(deps: Deps, note: str) -> str:
     if p is None:
         return f"Not found: {note!r}"
     raw = p.read_text(encoding="utf-8", errors="replace")
-    if deps.cloud and str(frontmatter.split(raw)[0].get("private", "")).lower() == "strict":
-        return "Private note: not available to cloud models."
+    if deps.cloud:
+        from .privacy import cloud_ok
+        from .vault import strip_derived
+        if not cloud_ok(deps.vault, p, frontmatter.split(raw)[0]):
+            return "Private note: not available to cloud models."
+        raw = strip_derived(raw)
     return raw[:6000]
 
 

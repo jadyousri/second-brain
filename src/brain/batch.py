@@ -32,10 +32,9 @@ def eligible(vault: Path, stem: str, allowed: list[str]) -> bool:
     p = vault / "Inbox" / f"{stem}.md"
     if not p.exists():
         return False
-    meta, _ = frontmatter.read(p)
-    if str(meta.get("private", "")).lower() == "strict":
-        return False
-    return str(meta.get("kind", "thought")) in allowed
+    from .privacy import cloud_ok
+
+    return cloud_ok(vault, p, allowed=allowed)
 
 
 def _schema(names: list[str]) -> dict:

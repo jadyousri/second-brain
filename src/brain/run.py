@@ -58,6 +58,9 @@ def write_status(vault: Path, now: datetime, ok: bool, detail: str, state: dict)
         f"- **Note commands (`@ai`):** {state.get('notecmd', 'none yet')}",
         f"- **Apple Notes commands (`@ai`):** {state.get('applecmd', 'none yet')}",
         f"- **Questions (`?` lines):** {state.get('ask', 'none yet')}",
+        f"- **Privacy review:** {state.get('privacy', 'not run yet')}",
+        f"- **Performance:** {state.get('performance', 'no data yet')}",
+        f"- **Routing accuracy:** {state.get('accuracy', 'no data yet')}",
         f"- **GitHub (notes):** {state.get('backup', 'not set up')}",
         f"- **Claude daily pass:** {state.get('claude_batch', 'not run yet')}",
         f"- **Last success:** {state.get('last_success', 'never')}",
@@ -212,6 +215,8 @@ def tick(vault: Path, now: datetime | None = None, llm="auto", on_ac: bool | Non
     today = now.date()
     try:
         with gitops.transaction(vault, f"run {now:%Y-%m-%d %H:%M}"):
+            from . import metrics, privacy
+            timer = metrics.Timer()
             asks = ask.pending(vault, today, ask.load(vault))  # before this run writes anything
             cmds = notecmd.scan(vault)  # `@ai` commands in notes, read at the same moment
             last = state.get("last_success")
@@ -225,6 +230,7 @@ def tick(vault: Path, now: datetime | None = None, llm="auto", on_ac: bool | Non
             cfg = load_config(vault)
             apple_seen: list = []
             state["apple_notes"] = apple_notes_step(vault, cfg, state, now, apple_seen)
+            timer.mark("Apple Notes")
             from . import repos
             for repo, hub in repos.harvest(vault):
                 log.info("linked repo %s to %s", repo, hub)
@@ -232,6 +238,8 @@ def tick(vault: Path, now: datetime | None = None, llm="auto", on_ac: bool | Non
             filed = filing.harvest(vault, today, queue)
             done, restored = organise.harvest(vault, _recent_blocks(vault, today), today)
             archived = organise.archive_empty(vault, queue, today)
+            made_private, kept_public = privacy.harvest(vault)
+            timer.mark("ticks")
             if reroute:  # ticks were applied above; recompute everything still waiting
                 queue.clear()
             router, why = _router(vault, cfg, llm, on_ac)
@@ -239,7 +247,17 @@ def tick(vault: Path, now: datetime | None = None, llm="auto", on_ac: bool | Non
                 n, auto = filing.propose(vault, router, cfg, queue, today)
                 filed += auto
                 why = f"ok ({n} new proposal(s), {len(auto)} auto-filed)" if n else "ok"
+            timer.mark("routing")
+            # Sensitive notes are flagged by the LOCAL model before any cloud call of this run.
+            flagged = privacy.scan(vault, router) if router is not None else 0
+            privacy.render(vault)
+            waiting = sum(e.get("status") == "proposed" for e in privacy.load(vault).values())
+            state["privacy"] = (f"{waiting} note(s) to review in System/Privacy review.md"
+                                f"{f' ({flagged} new)' if flagged else ''}"
+                                f"{f' · {made_private} made private, {kept_public} kept public' if made_private or kept_public else ''}")
+            timer.mark("privacy scan")
             state["claude_batch"] = claude_step(vault, cfg, state, queue, now, claude_now, claude_call)
+            timer.mark("Claude review")
             if router is not None:
                 organise.classify(vault, queue, router)
             auto = organise.auto_file(vault, queue, cfg, today)
@@ -251,12 +269,17 @@ def tick(vault: Path, now: datetime | None = None, llm="auto", on_ac: bool | Non
             for day in days:
                 if not refresh_captured(vault, day):
                     log.warning("captured block missing in %s; left untouched", day)
+            timer.mark("organising")
             filing.render(vault, today, queue, {"tasks": organise.render_tasks(vault),
                                                 "archived": organise.render_archived(vault, today)})
+            timer.mark("daily note")
             state["index"] = index_step(vault, cfg, router)
+            timer.mark("index")
             state["hubs"] = f"{hublog.refresh(vault)} page(s) updated"
+            timer.mark("subject pages")
             if asks:
                 state["ask"] = ask_step(vault, router, asks, now)
+            timer.mark("questions")
             if router is not None:
                 status = notecmd.step(vault, cmds, router, now)
                 if status:
@@ -270,10 +293,15 @@ def tick(vault: Path, now: datetime | None = None, llm="auto", on_ac: bool | Non
                         state["applecmd"] = astatus
                     if not was_running and notes_running():
                         subprocess.run(["osascript", "-e", 'tell application "Notes" to quit'], capture_output=True)
+            timer.mark("@ai commands")
             ask.render(vault, today)
             for day in tidy_empty_dailies(vault, today):
                 log.info("tidied empty daily note %s", day)
             state["last_success"] = now.isoformat(timespec="seconds")
+            timer.mark("tidy")
+            metrics.record(vault, now, timer)
+            state["performance"] = metrics.performance(vault, now, timer)
+            state["accuracy"] = metrics.routing(vault, now)
             write_status(vault, now, True, "", state)
         # Off-site backup at most hourly (after the commit, outside the transaction).
         last_push = state.get("backup_at", "")

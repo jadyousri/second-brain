@@ -27,6 +27,9 @@ class FakeLLM:
         return [[1.0, 0.0] if kind == "doc" else [0.0, 1.0] for _ in texts]
 
     def chat_json(self, system, user, schema):
+        if "sensitive" in schema["properties"]:  # privacy scan: not a routing call
+            s = "diagnostic" in user.lower()
+            return {"reason": "santé" if s else "", "category": "health" if s else "none", "sensitive": s}
         if "useless" in schema["properties"]:  # organise.classify: not a routing call
             return {"useless": user.strip() in ("ok", "test"), "task": user.lower().startswith("appeler")}
         self.calls += 1

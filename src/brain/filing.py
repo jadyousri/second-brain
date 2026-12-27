@@ -171,7 +171,8 @@ def _preview(path: Path, width: int = 60) -> str:
     return first[:width] + ("…" if len(first) > width else "")
 
 
-def apply_decision(vault: Path, d: Decision, queue: dict, today: date) -> Path | None:
+def apply_decision(vault: Path, d: Decision, queue: dict, today: date, via: str = "tick") -> Path | None:
+    """`via`: tick (the owner reviewed it) | auto | clean, recorded for routing accuracy."""
     item = vault / "Inbox" / f"{d.item}.md"
     if not item.exists():
         queue.pop(d.item, None)
@@ -216,7 +217,7 @@ def apply_decision(vault: Path, d: Decision, queue: dict, today: date) -> Path |
         f.write(json.dumps({
             "at": datetime.now().isoformat(timespec="seconds"), "item": dest.stem,
             "text": preview, "proposed": proposed, "final": final,
-            "corrected": sorted(proposed) != sorted(final),
+            "corrected": sorted(proposed) != sorted(final), "via": via,
         }, ensure_ascii=False) + "\n")
     queue.pop(d.item, None)
     log.info("filed %s → %s", dest.stem, final)

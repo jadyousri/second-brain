@@ -63,6 +63,9 @@ _orchestrator · 12:47_
   three days catches up on wake.
 - **Cost engineering.** Headless Claude calls stripped of tools and context: ~1k tokens of
   overhead per call instead of ~100k, batched 25 items at a time, on an existing subscription.
+- **Measured, not assumed.** Every run records its phase timings, and routing accuracy is
+  computed from the owner's ticks and later corrections. Both are shown on a status page the owner
+  can read on the phone. Old data that can't be scored honestly is left out, not counted as a success.
 - **~100 offline tests** with fake models, a fake Claude and a fake Apple Notes, running in ~12 s.
 
 Full design, trade-offs and rejected alternatives: **[ARCHITECTURE.md](ARCHITECTURE.md)**.

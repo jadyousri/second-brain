@@ -94,12 +94,17 @@ def resolve(vault: Path, project: str) -> dict:
 def context(vault: Path, project: str) -> str:
     """The hub + its linked notes as Markdown, privacy-filtered, newest first."""
     hub = _hub(vault, project)
+    from .privacy import cloud_ok, flagged
+    from .vault import strip_derived
+
     allowed = load_config(vault)["privacy"]["claude_allowed_kinds"]
-    parts = [f"# Subject: {hub.stem}\n\n{hub.read_text(encoding='utf-8')}"]
+    waiting = flagged(vault)
+    # the page's generated list is left out: notes are added below, one by one, if allowed
+    parts = [f"# Subject: {hub.stem}\n\n{strip_derived(hub.read_text(encoding='utf-8'))}"]
     skipped = 0
     for d, p in sorted(collect(vault, include_private=True).get(hub.stem, []), key=lambda x: x[0], reverse=True):
         meta, body = frontmatter.read(p)
-        if str(meta.get("private", "")).lower() == "strict" or str(meta.get("kind", "thought")) not in allowed:
+        if not cloud_ok(vault, p, meta, allowed, waiting):
             skipped += 1
             continue
         parts.append(f"## Note [[{p.stem}]] ({d.isoformat()})\n\n{body.strip()}")
