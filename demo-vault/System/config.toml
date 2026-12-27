@@ -1,0 +1,23 @@
+# Second Brain configuration (edit freely; read by the `brain` CLI)
+
+[filing]
+auto_file = false          # false: propose in the daily note; true: file above threshold
+threshold = 0.8
+
+[privacy]
+# Kinds of items background jobs may send to Claude. Notes with `private: strict` never are.
+claude_allowed_kinds = ["thought", "voice", "web", "github"]
+# mail, message, calendar stay local unless added above.
+# Words that mark work content (your employer, its group): such items are never imported.
+work_terms = []
+
+[apple_notes]
+enabled = false            # `brain applenotes setup` turns it on
+folder = "Second Brain"    # Apple Notes folder whose notes flow into Inbox/
+import_per_day = 20        # old notes ticked in System/Apple Notes import.md
+check_every_minutes = 30   # when Notes isn't already open (avoids launching it constantly)
+
+[schedule]
+every_minutes = 5             # background run interval (then: brain install)
+claude_batch_after = "18:00"
+heavy_jobs_on_ac_only = false

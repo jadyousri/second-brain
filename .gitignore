@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+dist/
+.DS_Store
+
+# Secrets: never committed. Real keys live in ~/.config/second-brain/.env (see .env.example).
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+secrets/
+
+# Personal Claude instructions (kept local)
+CLAUDE.local.md
